@@ -1,6 +1,8 @@
 import asyncio
 import websockets
+import websocket
 import json
+import socketio
 
 async def listen_to_websocket():
     uri = "wss://fstream.binance.com/stream"
@@ -12,8 +14,6 @@ async def listen_to_websocket():
             "method": "SUBSCRIBE",
             "params": [
                 "btcusdt@trade",        # individual trades
-                "btcusdt@ticker",       # rolling 24hr ticker stats
-                "btcusdt@kline_1m"      # 1-minute candlestick
             ],
             "id": 1
         }
@@ -25,7 +25,10 @@ async def listen_to_websocket():
             while True:
                 message = await websocket.recv()
                 data = json.loads(message)
-                print(json.dumps(data, indent=2))  # pretty print JSON
+                # print(json.dumps(data, indent=2))  # pretty print JSON
+                if data.get("stream") == "btcusdt@trade":
+                    print(f"Trade: {data['data']['p']} at {data['data']['T']}")
+
         except websockets.exceptions.ConnectionClosedOK:
             print("WebSocket connection closed normally.")
         except websockets.exceptions.ConnectionClosedError as e:
@@ -33,5 +36,34 @@ async def listen_to_websocket():
         except Exception as e:
             print(f"Unexpected error: {e}")
 
+async def process_message(message):
+    try:
+        if message.startswith("42"):
+            # This is a Socket.IO message
+            message = message[2:]
+        elif message.startswith("40"):
+            return
+        elif message.startswith("0"):
+            print(message)
+            return
+        data = json.loads(message)
+        for item in data[1]:
+            if item['symbol'] == 'BTCUSDT':
+                print(f"Indexprice: {item['indexPrice']} - HighPrice: {item['highPrice']} - LastPrice: {item['lastPrice']}")
+        # print(data)
+    except json.JSONDecodeError as e:
+        print(f"Error decoding JSON: {e}")
+        print(f"Raw message: {message}")
+
+
+async def listen_to_websocket_2():
+    ws_url = "wss://f-api.bitruth.com/socket.io/?EIO=3&transport=websocket"
+    async with websockets.connect(ws_url, ping_interval=30, ping_timeout=10, close_timeout=10) as websocket:
+        async for message in websocket:
+            await process_message(message)
+        
+
 if __name__ == "__main__":
-    asyncio.run(listen_to_websocket())
+    # asyncio.run(listen_to_websocket())
+
+    asyncio.run(listen_to_websocket_2())

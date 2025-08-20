@@ -6,3 +6,6 @@ selenium
 webdriver-manager
 dash
 plotly
+websockets
+websocket-client
+python-socketio

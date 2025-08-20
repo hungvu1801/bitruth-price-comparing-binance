@@ -1,5 +1,6 @@
 
 import time
+from datetime import datetime
 from src.helper import get_price, calculate_delta, format_price_output, update_history
 import threading
 import dash
@@ -37,6 +38,14 @@ def price_main_monitor(exchange_pair_key: str):
 
                 print(format_price_output(monitor, monitor.price_1, monitor.price_2, delta))
 
+                # Save to csv
+                row = {
+                    "time": datetime.now().strftime("%Y-%m-%d %H:%M:%S"),
+                    "price_1": monitor.price_1,
+                    "price_2": monitor.price_2,
+                    "delta": delta
+                }
+                monitor.save_to_csv(row)
                 update_history(monitor, delta)
                 
                 # Sleep to prevent excessive CPU usage

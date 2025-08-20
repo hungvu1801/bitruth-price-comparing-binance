@@ -1,7 +1,9 @@
-from src.settings import EXCHANGES
+import csv
+import os
 import time
-from src.utils import open_driver
 from threading import Lock
+from src.settings import EXCHANGES
+from src.utils import open_driver
 
 class ExchangeMonitor:
     def __init__(self, exchange_name_1: str, exchange_name_2: str, symbol: str):
@@ -20,6 +22,7 @@ class ExchangeMonitor:
         self.start_time = time.time()
         self.driver_1 = open_driver(headless=True)
         self.driver_2 = open_driver(headless=True)
+        self.filename: str = f"{self.symbol}_{self.exchange_name_1}_{self.exchange_name_2}.csv"
 
     def get_names(self):
         exc_1 = EXCHANGES[self.exchange_name_1]["name"]
@@ -51,6 +54,17 @@ class ExchangeMonitor:
         elif exchange_name == self.exchange_name_2:
             self.driver_2.quit()
             time.sleep(5)
-            self.driver_2 = open_driver(headless=True)
+            self.driver_2 = open_driver(headless=False)
         else:
             print(f"Exchange {exchange_name} not recognized.")
+    
+    def save_to_csv(self, row: dict) -> None:
+        keys = ["time", "price_1", "price_2", "delta"]
+        with Lock():
+            with open(self.filename, mode='a', newline='', encoding='utf-8') as out_put_file:
+                file_exists = os.path.isfile(
+                    self.filename) and os.path.getsize(self.filename) > 0
+                writer = csv.DictWriter(out_put_file, fieldnames=keys)
+                if not file_exists:
+                    writer.writeheader()
+                writer.writerow(row)

@@ -2,8 +2,15 @@ EXCHANGES = {
     "binance": {
         "name": "BINANCE",
         "template_url": "https://www.binance.com/en/futures/{symbol}USDT",
-        "socket_url": "wss://fstream.binance.com:9443/ws/{symbol}usdt@trade",
-        "color": "#F0B90B"
+        "socket_url": "wss://fstream.binance.com/stream",
+        "color": "#F0B90B",
+        "subscribe_message": {
+            "method": "SUBSCRIBE",
+            "params": [
+                "btcusdt@trade",        # individual trades    # 1-minute candlestick
+            ],
+            "id": 1
+        }
     },
     "bitruth": {
         "name": "BITRUTH",
