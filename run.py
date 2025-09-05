@@ -18,10 +18,12 @@ if __name__ == "__main__":
         help="Port on Dash app (default: 8050)"
     )
     args = parser.parse_args()
-    print(args)
+    # print(args) # Namespace
     try:
-        clear_console()
+        # clear_console()
         main(pairs=args.pairs, port=args.port)
+    except KeyboardInterrupt:
+        pass
     except Exception as e:
         print(f"Error in main execution: {e}")
         sys.exit(1)

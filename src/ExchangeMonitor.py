@@ -8,6 +8,7 @@ from src.utils import open_driver
 class ExchangeMonitor:
     def __init__(self, exchange_name_1: str, exchange_name_2: str, symbol: str):
         # Shared state for the price
+        print("Initiate ExchangeMonitor")
         self.exchange_name_1 = exchange_name_1
         self.exchange_name_2 = exchange_name_2
         self.template_url_1 = EXCHANGES[exchange_name_1]["template_url"]
@@ -20,8 +21,8 @@ class ExchangeMonitor:
         self.time_history: list = []
         self.symbol: str = symbol
         self.start_time = time.time()
-        self.driver_1 = open_driver(headless=True)
-        self.driver_2 = open_driver(headless=True)
+        self.driver_1 = open_driver(headless=False)
+        self.driver_2 = open_driver(headless=False)
         self.filename: str = f"{self.symbol}_{self.exchange_name_1}_{self.exchange_name_2}.csv"
 
     def get_names(self):
@@ -47,11 +48,11 @@ class ExchangeMonitor:
         """
         Replaces the driver for the specified exchange.
         """
-        if exchange_name == self.exchange_name_1:
+        if self.exchange_name_1 == exchange_name:
             self.driver_1.quit()
             time.sleep(5)
             self.driver_1 = open_driver(headless=True)
-        elif exchange_name == self.exchange_name_2:
+        elif self.exchange_name_2 == exchange_name:
             self.driver_2.quit()
             time.sleep(5)
             self.driver_2 = open_driver(headless=False)

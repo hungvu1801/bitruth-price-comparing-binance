@@ -6,6 +6,7 @@ from src.ExchangeMonitor import ExchangeMonitor
 
 class MultiExchangeMonitor:
     def __init__(self):
+        print("Initiate MultiExchangeMonitor.")
         self.monitors: Dict[str, ExchangeMonitor] = {}
         self.active_exchanges = []
         self.main_lock = Lock()
@@ -15,11 +16,15 @@ class MultiExchangeMonitor:
         Adds a new exchange monitor for the given exchanges and symbol.
         """
         new_exchange_pair = f"{symbol}_{exchange_name_1}_{exchange_name_2}"
+        print(f"Adding monitor for: {new_exchange_pair}")
         if new_exchange_pair not in self.monitors:
             with self.main_lock:
                 monitor = ExchangeMonitor(exchange_name_1, exchange_name_2, symbol)
                 self.monitors[new_exchange_pair] = monitor
                 self.active_exchanges.append(new_exchange_pair)
+                print(f"Successfully added monitor for: {new_exchange_pair}")
+        else:
+            print(f"Monitor already exists for: {new_exchange_pair}")
     
     def remove_monitor(self, exchange_pair_key: str) -> None:
         with self.main_lock:

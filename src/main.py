@@ -9,9 +9,13 @@ import plotly.graph_objs as go
 from src.MultiExchangeMonitor import MultiExchangeMonitor
 from typing import Tuple, List
 
-multi_monitor = MultiExchangeMonitor()
+# Global variable to hold the monitor instance
+multi_monitor = None
+# Global flag to track if initialization has been done
+_initialized = False
 
 def price_main_monitor(exchange_pair_key: str):
+    print("price_main_monitor")
     monitor = multi_monitor.monitors[exchange_pair_key]
     try:
         url_1 = monitor.template_url_1.format(symbol=monitor.symbol)
@@ -23,10 +27,10 @@ def price_main_monitor(exchange_pair_key: str):
         monitor.driver_2.get(url_2)
         time.sleep(5)
 
-        if monitor.exchange_name_2.lower() == "blockfin":
-            monitor.replace_driver(monitor.exchange_name_2)
-            monitor.driver_2.get(url_2)
-            time.sleep(5)
+        # if monitor.exchange_name_2.lower() == "blockfin":
+        #     monitor.replace_driver(monitor.exchange_name_2)
+        #     monitor.driver_2.get(url_2)
+        #     time.sleep(5)
 
         monitor.price_1, monitor.price_2 = get_price(monitor)
         while monitor.running:
@@ -211,6 +215,7 @@ def update_graph(_):
     return price_displays, graphs, active_pairs_text
 
 def start_pair_monitoring(symbol: str, exchange_1: str, exchange_2: str):
+    print("start_pair_monitoring")
     multi_monitor.add_monitor(exchange_1, exchange_2, symbol)
     pair_key = f"{symbol}_{exchange_1}_{exchange_2}"
     thread = threading.Thread(target=price_main_monitor, args=(pair_key,), daemon=True)
@@ -238,16 +243,32 @@ def parse_pairs(parse_input: List[str]) -> List[Tuple[str, str, str]]:
 
 
 def main(pairs: List[str] = None, port: int = 8050):
+    print("main")
+    global multi_monitor, _initialized
+    
+    # Only initialize if not already initialized
+    if not _initialized:
+        multi_monitor = MultiExchangeMonitor()
+        _initialized = True
+        print("Initialization completed")
+    
     if not pairs:
         pairs = ["BTC:binance:bitruth", "ETH:binance:blockfin"]
     parsed_input = parse_pairs(pairs)
-
+    # print(parsed_input)
+    
+    # Only start monitoring if not already monitoring these pairs
     for symbol, exchange_1, exchange_2 in parsed_input:
-        start_pair_monitoring(symbol, exchange_1, exchange_2)
-        time.sleep(5)
+        pair_key = f"{symbol}_{exchange_1}_{exchange_2}"
+        if pair_key not in multi_monitor.monitors:
+            start_pair_monitoring(symbol, exchange_1, exchange_2)
+            time.sleep(5)
+        else:
+            print(f"Already monitoring {pair_key}")
 
     try:
-        app.run(debug=True, port=port)
+        # Disable auto-reloader to prevent duplicate initialization
+        app.run(debug=True, port=port, use_reloader=False)
     except KeyboardInterrupt:
         print("Shutting down the server... Key board interrupting ..")
         for pair_key in list(multi_monitor.monitors.keys()):
